@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -23,13 +24,14 @@ public class SchoolNoticeCrawlerService {
 
     private final SchoolNoticeRepository schoolNoticeRepository;
     private final SejongPortalAuthService authService;
+    private final SchoolNoticeBodyFormatter bodyFormatter;
 
     private static final String NOTICE_URL = "https://dept.sejong.ac.kr/cedpt/board/notice.do";
 
     private static final List<String> BLOCK_TAGS =
             List.of("p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6");
 
-    public int crawlAndSave() throws Exception {
+    public synchronized int crawlAndSave() throws Exception {
         CloseableHttpClient client = authService.buildClient();
 
         HttpGet request = new HttpGet(NOTICE_URL);
@@ -75,6 +77,7 @@ public class SchoolNoticeCrawlerService {
                     .articleNo(articleNo)
                     .title(title)
                     .content(content)
+                    .formattedContent(bodyFormatter.format(content))
                     .category(category)
                     .isNotice(isNotice)
                     .postedDate(postedDate)
@@ -101,7 +104,7 @@ public class SchoolNoticeCrawlerService {
         }
     }
 
-    public int backfillContent() throws Exception {
+    public synchronized int backfillContent() throws Exception {
         CloseableHttpClient client = authService.buildClient();
 
         List<SchoolNotice> notices = schoolNoticeRepository.findAll();
@@ -109,24 +112,18 @@ public class SchoolNoticeCrawlerService {
 
         for (SchoolNotice notice : notices) {
             String content = extractContent(client, notice.getSourceUrl());
-
-            SchoolNotice updated = SchoolNotice.builder()
-                    .id(notice.getId())
-                    .articleNo(notice.getArticleNo())
-                    .title(notice.getTitle())
-                    .content(content)
-                    .category(notice.getCategory())
-                    .isNotice(notice.isNotice())
-                    .postedDate(notice.getPostedDate())
-                    .viewCount(notice.getViewCount())
-                    .sourceUrl(notice.getSourceUrl())
-                    .crawledAt(notice.getCrawledAt())
-                    .eventStartDate(notice.getEventStartDate())
-                    .eventEndDate(notice.getEventEndDate())
-                    .build();
-
-            schoolNoticeRepository.save(updated);
-            updatedCount++;
+            if (content == null || content.isBlank()) {
+                continue;
+            }
+            boolean unchanged = Objects.equals(content, notice.getRawContent());
+            if (unchanged && notice.getFormattedContent() != null) {
+                continue;
+            }
+            String formattedContent = bodyFormatter.format(content);
+            if (!unchanged || formattedContent != null) {
+                updatedCount += schoolNoticeRepository.updateCrawledContent(
+                        notice.getId(), notice.getRawContent(), content, formattedContent);
+            }
         }
 
         return updatedCount;

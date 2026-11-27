@@ -67,9 +67,8 @@ enum NoticeCategory: String, CaseIterable, Identifiable, Codable {
 
 /// A single 공지사항 (notice/announcement) list entry.
 ///
-/// `originalText` / `translatedText` mirror the backend's AI-translation
-/// feature (Spring Boot API) — this screen doesn't render them yet, but the
-/// detail screen that will read this model needs them from day one.
+/// The list keeps the original text. Notice details can request a translation
+/// using the board's server ID.
 struct Notice: Identifiable, Codable {
     let id: Int
     var category: NoticeCategory
@@ -150,7 +149,7 @@ extension Notice {
     /// Maps a server-side student council notice onto the app's `Notice`
     /// model. Fields the council board doesn't have — `deadlineDays`
     /// (no deadline concept), `isBookmarked` (no per-user bookmark API yet),
-    /// `translatedText` (no AI-translation for this board yet) — are left
+    /// `translatedText` (fetched by the detail screen) — are left
     /// at their empty defaults, same reasoning as `CalendarEvent`'s gaps.
     init(councilNotice: CouncilNotice) {
         self.init(
@@ -205,6 +204,14 @@ extension Notice {
     /// number their rows from 1, and the merged list needs one `Identifiable`
     /// id space.
     private static let schoolNoticeIDOffset = 1_000_000
+
+    var translationTarget: NoticeTranslationTarget? {
+        if let councilId {
+            return NoticeTranslationTarget(board: .council, id: councilId)
+        }
+        guard id > Self.schoolNoticeIDOffset else { return nil }
+        return NoticeTranslationTarget(board: .school, id: id - Self.schoolNoticeIDOffset)
+    }
 
     /// Maps a crawled department notice onto the app's `Notice` model.
     /// `category` is free-text from the crawler (예: "학사", "행사", "기타",

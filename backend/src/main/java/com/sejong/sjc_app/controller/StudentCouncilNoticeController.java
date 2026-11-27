@@ -1,8 +1,10 @@
 package com.sejong.sjc_app.controller;
 
 import com.sejong.sjc_app.domain.StudentCouncilNotice;
+import com.sejong.sjc_app.dto.NoticeDetailResponse;
 import com.sejong.sjc_app.repository.StudentCouncilNoticeRepository;
 import com.sejong.sjc_app.service.AzureBlobStorageService;
+import com.sejong.sjc_app.service.NoticeTranslationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +24,7 @@ public class StudentCouncilNoticeController {
 
     private final StudentCouncilNoticeRepository repository;
     private final AzureBlobStorageService azureBlobStorageService;
+    private final NoticeTranslationService noticeTranslationService;
 
     @GetMapping
     public List<StudentCouncilNotice> getNotices() {
@@ -32,6 +35,12 @@ public class StudentCouncilNoticeController {
     public StudentCouncilNotice getNotice(@PathVariable Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("공지를 찾을 수 없습니다."));
+    }
+
+    @GetMapping(path = "/{id}", params = "lang")
+    @PreAuthorize("isAuthenticated()")
+    public NoticeDetailResponse getLocalizedNotice(@PathVariable Long id, @RequestParam String lang) {
+        return noticeTranslationService.getCouncilNotice(id, lang);
     }
 
     @PostMapping

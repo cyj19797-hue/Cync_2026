@@ -4749,6 +4749,40 @@
         }
       }
     },
+    "notice.translationFailed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the English translation."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영어 번역을 불러오지 못했어요."
+          }
+        }
+      }
+    },
+    "notice.translationLoading" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Translating to English…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "영어로 번역하는 중이에요…"
+          }
+        }
+      }
+    },
     "notice.viewOriginal" : {
       "extractionState" : "manual",
       "localizations" : {

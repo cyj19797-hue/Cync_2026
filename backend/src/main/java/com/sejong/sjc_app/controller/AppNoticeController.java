@@ -1,7 +1,9 @@
 package com.sejong.sjc_app.controller;
 
 import com.sejong.sjc_app.domain.AppNotice;
+import com.sejong.sjc_app.dto.NoticeDetailResponse;
 import com.sejong.sjc_app.repository.AppNoticeRepository;
+import com.sejong.sjc_app.service.NoticeTranslationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -16,6 +18,7 @@ import java.util.List;
 public class AppNoticeController {
 
     private final AppNoticeRepository appNoticeRepository;
+    private final NoticeTranslationService noticeTranslationService;
 
     // 전체 공지 목록 (설정 메뉴에서 조회, 누구나)
     @GetMapping
@@ -27,6 +30,13 @@ public class AppNoticeController {
     @GetMapping("/popup")
     public List<AppNotice> getPopupNotices() {
         return appNoticeRepository.findByIsPopupTrue();
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
+    public NoticeDetailResponse getNotice(@PathVariable Long id,
+                                         @RequestParam(defaultValue = "ko") String lang) {
+        return noticeTranslationService.getAppNotice(id, lang);
     }
 
     // 작성 (ADMIN만)

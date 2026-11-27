@@ -34,6 +34,7 @@ struct CyncNoticeDetailView: View {
     /// The notice as it was when opened — used until/unless the list has it.
     let initialNotice: CyncNotice
     @ObservedObject var viewModel: CyncNoticeListViewModel
+    @StateObject private var translation = NoticeTranslationViewModel()
     @Environment(\.dismiss) private var dismiss
 
     @State private var isAdminMenuOpen = false
@@ -51,6 +52,18 @@ struct CyncNoticeDetailView: View {
     /// The live copy — reflects 수정 / 팝업 changes.
     private var notice: CyncNotice { viewModel.notice(id: initialNotice.id) ?? initialNotice }
 
+    private var translationTarget: NoticeTranslationTarget {
+        NoticeTranslationTarget(board: .app, id: notice.id)
+    }
+
+    private var translationRequest: NoticeTranslationViewModel.Request? {
+        translation.request(for: translationTarget, title: notice.title, content: notice.content)
+    }
+
+    private var translatedNotice: NoticeTranslationResponse? {
+        translation.translation(for: translationRequest)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             ScreenNavigationBar(titleKey: .settingsCyncNotice, onBack: { dismiss() }) {
@@ -61,10 +74,14 @@ struct CyncNoticeDetailView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.md) {
+                    TranslationToggle(isShowingTranslation: translation.selection(for: translationTarget))
+
                     header
 
                     Divider()
                         .overlay(Color.borderLight)
+
+                    NoticeTranslationStatusView(phase: translation.phase(for: translationRequest), retry: translation.retry)
 
                     bodyText
 
@@ -92,6 +109,9 @@ struct CyncNoticeDetailView: View {
         }
         .onAppear {
             CyncNoticeReadStore.shared.markRead(notice.id)
+        }
+        .task(id: translationRequest) { [request = translationRequest] in
+            await translation.load(request)
         }
     }
 
@@ -195,7 +215,7 @@ struct CyncNoticeDetailView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: Spacing.xxs) {
-            Text(notice.title)
+            Text(translatedNotice?.title ?? notice.title)
                 .font(.postDetailTitle).tracking(Tracking.postDetailTitle)
                 .foregroundStyle(Color.textPrimary)
 
@@ -221,10 +241,10 @@ struct CyncNoticeDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// `notice.attributedContent` with every link run in the accent color
+    /// The selected notice text with every link run in the accent color
     /// and underlined, so links stand out from plain body text.
     private var styledContent: AttributedString {
-        var content = notice.attributedContent
+        var content = CyncNotice.attributedContent(translatedNotice?.content ?? notice.content)
         for run in content.runs where run.link != nil {
             content[run.range].foregroundColor = Color.eventAccentDark
             content[run.range].underlineStyle = .single

@@ -87,7 +87,7 @@ struct NoticeDetailView: View {
         )
     }
 
-    @State private var isShowingTranslation = false
+    @StateObject private var translation = NoticeTranslationViewModel()
     /// Drives the open motion — see the card's `.mask`.
     @State private var isRevealed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -96,6 +96,14 @@ struct NoticeDetailView: View {
     @State private var deleteErrorMessage: String?
 
     private var hasAdminActions: Bool { onEdit != nil || onDelete != nil }
+
+    private var translationRequest: NoticeTranslationViewModel.Request? {
+        translation.request(for: content.translationTarget, title: content.title, content: content.body ?? "")
+    }
+
+    private var translatedNotice: NoticeTranslationResponse? {
+        translation.translation(for: translationRequest)
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -119,6 +127,12 @@ struct NoticeDetailView: View {
             }
             .animation(.easeOut(duration: 0.2), value: isDeleteConfirmPresented)
             .animation(.easeOut(duration: 0.2), value: deleteErrorMessage)
+        }
+        .onChange(of: content.translationTarget) { _, _ in
+            translation.showOriginal()
+        }
+        .task(id: translationRequest) { [request = translationRequest] in
+            await translation.load(request)
         }
     }
 
@@ -225,6 +239,8 @@ struct NoticeDetailView: View {
         VStack(alignment: .leading, spacing: Spacing.xl) {
             header
 
+            NoticeTranslationStatusView(phase: translation.phase(for: translationRequest), retry: translation.retry)
+
             if let imageURL = content.imageURL {
                 RemoteImage(url: imageURL, contentMode: .fit, placeholderHeight: Self.imagePlaceholderHeight)
                     .frame(maxWidth: .infinity)
@@ -232,7 +248,7 @@ struct NoticeDetailView: View {
                     .accessibilityLabel(Text(.noticeImage))
             }
 
-            if let body = content.body {
+            if let body = translatedNotice?.content ?? content.body {
                 bodyContent(body)
                     .font(.noticeDetailBody).tracking(Tracking.noticeDetailBody)
                     .foregroundStyle(Color.textPrimary)
@@ -281,8 +297,8 @@ struct NoticeDetailView: View {
     /// right — the same on 공지사항 and 캘린더.
     private var topBar: some View {
         HStack(spacing: Spacing.sm) {
-            if content.body != nil {
-                TranslationToggle(isShowingTranslation: $isShowingTranslation)
+            if let target = content.translationTarget {
+                TranslationToggle(isShowingTranslation: translation.selection(for: target))
             }
             Spacer(minLength: Spacing.xs)
             if hasAdminActions {
@@ -410,7 +426,7 @@ struct NoticeDetailView: View {
             }
 
             HStack(alignment: .top, spacing: Spacing.xs) {
-                Text(content.title)
+                Text(translatedNotice?.title ?? content.title)
                     .font(.noticeDetailTitle).tracking(Tracking.noticeDetailTitle)
                     .foregroundStyle(Color.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -434,14 +450,7 @@ struct NoticeDetailView: View {
 
     @ViewBuilder
     private func bodyContent(_ body: String) -> some View {
-        if isShowingTranslation {
-            if let translatedText = content.translatedText {
-                Text(translatedText)
-            } else {
-                Text(.noticeNoTranslation)
-                    .foregroundStyle(Color.gray400)
-            }
-        } else if body.isEmpty {
+        if body.isEmpty {
             Text(.noticeOriginalUnavailable)
                 .foregroundStyle(Color.gray400)
         } else {

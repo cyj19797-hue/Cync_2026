@@ -1,5 +1,6 @@
 package com.sejong.sjc_app.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SchoolNotice {
+    public static final int CONTENT_MAX_LENGTH = 5000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -23,8 +25,25 @@ public class SchoolNotice {
 
     private String title;
 
-    @Column(length = 5000)
+    @Column(length = CONTENT_MAX_LENGTH)
     private String content;
+
+    @Column(name = "formatted_content", length = CONTENT_MAX_LENGTH)
+    private String formattedContent;
+
+    public String getContent() {
+        return formattedContent == null ? content : formattedContent;
+    }
+
+    @JsonIgnore
+    public String getRawContent() {
+        return content;
+    }
+
+    @JsonIgnore
+    public String getFormattedContent() {
+        return formattedContent;
+    }
 
     private String category;
     private boolean isNotice;

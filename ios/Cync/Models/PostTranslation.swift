@@ -2,11 +2,10 @@
 //  PostTranslation.swift
 //  Cync
 //
-//  "번역 보기" on "5-1 게시글". The notice board's translation is meant to
-//  come from the server (`Notice.translatedText`), but no translation
-//  endpoint exists in the backend yet — so community posts are translated
-//  on-device with Apple's Translation framework instead: free, no server
-//  cost, and only run when someone actually taps the button. It needs
+//  "번역 보기" on "5-1 게시글". Community posts use Apple's on-device
+//  Translation framework and translate only when someone taps the button.
+//  Notice detail views use NoticeTranslationViewModel for server translations.
+//  On-device translation needs
 //  iOS 18 (the app supports 17), so on 17 the button is simply hidden.
 //
 //  `TranslationSession` can only be obtained from SwiftUI's

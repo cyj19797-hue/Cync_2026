@@ -47,6 +47,7 @@ uvicorn app.main:app --reload --port 8000
 
 - [아키텍처](docs/architecture.md)
 - [API](docs/API.md)
+- [공지 AI 번역 설정](docs/NOTICE_TRANSLATION.md)
 
 ## 환경 변수
 

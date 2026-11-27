@@ -26,9 +26,9 @@ struct NoticeDetailContent {
     /// `nil` = a schedule (no body at all). An empty string is a notice
     /// whose body couldn't be fetched ("원문을 불러올 수 없어요").
     var body: String?
-    var translatedText: String?
     var sourceURL: URL?
     var imageURL: URL?
+    var translationTarget: NoticeTranslationTarget?
 }
 
 extension NoticeDetailContent {
@@ -40,9 +40,9 @@ extension NoticeDetailContent {
             deadlineDays: notice.deadlineDays,
             isBookmarked: notice.isBookmarked,
             body: notice.originalText,
-            translatedText: notice.translatedText,
             sourceURL: notice.sourceURL,
-            imageURL: notice.imageURL
+            imageURL: notice.imageURL,
+            translationTarget: notice.translationTarget
         )
     }
 

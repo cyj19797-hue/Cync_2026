@@ -34,9 +34,9 @@ struct CyncNotice: Identifiable, Hashable {
         RelativeTime.absoluteDateText(for: date)
     }
 
-    /// `content` parsed as Markdown, keeping its line breaks. Falls back to
+    /// Parses notice text as Markdown, keeping its line breaks. Falls back to
     /// the raw text if it isn't valid Markdown.
-    var attributedContent: AttributedString {
+    static func attributedContent(_ content: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(
             interpretedSyntax: .inlineOnlyPreservingWhitespace
         )

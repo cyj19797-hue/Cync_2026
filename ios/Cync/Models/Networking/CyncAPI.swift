@@ -455,6 +455,17 @@ enum CyncAPI {
         try await send(authorizedRequest(path: "/api/notices/school", method: "GET"))
     }
 
+    static func fetchNoticeTranslation(for target: NoticeTranslationTarget) async throws -> NoticeTranslationResponse {
+        var request = authorizedRequest(
+            path: "\(target.board.rawValue)/\(target.id)",
+            method: "GET",
+            query: ["lang": "en"]
+        )
+        // The backend allows up to 60 seconds for the translation provider.
+        request.timeoutInterval = 75
+        return try await send(request)
+    }
+
     // MARK: - 4. 사물함
 
     /// Every locker. `mine` marks the caller's own; `currentUserId` comes
