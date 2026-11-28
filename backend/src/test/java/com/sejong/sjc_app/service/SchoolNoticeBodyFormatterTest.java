@@ -40,6 +40,24 @@ class SchoolNoticeBodyFormatterTest {
     }
 
     @Test
+    void rejectsOneWordPerLineOutput() {
+        String everyWordOnItsOwnLine = String.join("\n", original.split(" "));
+        when(gemini.generate(anyString(), anyString(), anyMap()))
+                .thenReturn(mapper.writeValueAsString(Map.of("content", everyWordOnItsOwnLine)));
+
+        assertNull(formatter.format(original));
+    }
+
+    @Test
+    void keepsAlreadyShortLinedBodiesUnchanged() {
+        String table = "연번\n기업명\n소재지\n1\n디무브\n서초구\n2\n태조엔지니어링\n송파구";
+        when(gemini.generate(anyString(), anyString(), anyMap()))
+                .thenReturn(mapper.writeValueAsString(Map.of("content", table)));
+
+        assertEquals(table, formatter.format(table));
+    }
+
+    @Test
     void malformedOutputOrProviderFailureLeavesOriginalInUse() {
         when(gemini.generate(anyString(), anyString(), anyMap()))
                 .thenReturn("{}")

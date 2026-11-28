@@ -83,6 +83,18 @@ class SchoolNoticeCrawlerServiceTest {
         verifyNoInteractions(formatter);
     }
 
+    @Test
+    void backfillReformatsStoredBodiesThatPutEveryWordOnItsOwnLine() throws Exception {
+        serve(NOTICE_HTML, "<html></html>");
+        String everyWordOnItsOwnLine = String.join("\n", RAW.split(" "));
+        when(repository.findAll()).thenReturn(List.of(SchoolNotice.builder()
+                .id(1L).sourceUrl(SOURCE).content(RAW).formattedContent(everyWordOnItsOwnLine).build()));
+        when(formatter.format(RAW)).thenReturn(FORMATTED);
+        when(repository.updateCrawledContent(1L, RAW, RAW, FORMATTED)).thenReturn(1);
+
+        assertEquals(1, crawler.backfillContent());
+    }
+
     private void serve(String first, String next) throws Exception {
         when(auth.buildClient()).thenReturn(http);
         when(http.execute(any(HttpGet.class), ArgumentMatchers.<HttpClientResponseHandler<String>>any()))

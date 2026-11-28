@@ -116,11 +116,14 @@ public class SchoolNoticeCrawlerService {
                 continue;
             }
             boolean unchanged = Objects.equals(content, notice.getRawContent());
-            if (unchanged && notice.getFormattedContent() != null) {
+            // 예전 검증을 통과해 단어마다 줄이 바뀐 채 저장된 정리본은 다시 정리한다.
+            boolean staleFormatted = notice.getFormattedContent() != null
+                    && SchoolNoticeBodyFormatter.overSplit(content, notice.getFormattedContent());
+            if (unchanged && notice.getFormattedContent() != null && !staleFormatted) {
                 continue;
             }
             String formattedContent = bodyFormatter.format(content);
-            if (!unchanged || formattedContent != null) {
+            if (!unchanged || formattedContent != null || staleFormatted) {
                 updatedCount += schoolNoticeRepository.updateCrawledContent(
                         notice.getId(), notice.getRawContent(), content, formattedContent);
             }

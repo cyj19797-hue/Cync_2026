@@ -6,9 +6,11 @@ import com.sejong.sjc_app.repository.StudentCouncilNoticeRepository;
 import com.sejong.sjc_app.service.AzureBlobStorageService;
 import com.sejong.sjc_app.service.NoticeTranslationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import com.sejong.sjc_app.service.EventDateRules;
@@ -34,7 +36,7 @@ public class StudentCouncilNoticeController {
     @GetMapping("/{id}")
     public StudentCouncilNotice getNotice(@PathVariable Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("공지를 찾을 수 없습니다."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "공지를 찾을 수 없습니다."));
     }
 
     @GetMapping(path = "/{id}", params = "lang")
