@@ -9,7 +9,6 @@ import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
-import org.jsoup.nodes.TextNode;
 import org.jsoup.select.Elements;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -27,9 +26,6 @@ public class SchoolNoticeCrawlerService {
     private final SchoolNoticeBodyFormatter bodyFormatter;
 
     private static final String NOTICE_URL = "https://dept.sejong.ac.kr/cedpt/board/notice.do";
-
-    private static final List<String> BLOCK_TAGS =
-            List.of("p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6");
 
     public synchronized int crawlAndSave() throws Exception {
         CloseableHttpClient client = authService.buildClient();
@@ -146,45 +142,10 @@ public class SchoolNoticeCrawlerService {
                 return null;
             }
 
-            for (Element br : contentBox.select("br")) {
-                br.replaceWith(new TextNode(" @@BR@@ "));
-            }
-
-            StringBuilder result = new StringBuilder();
-            appendBlockText(contentBox, result);
-
-            String finalContent = result.toString();
-            finalContent = finalContent.replace("@@BR@@", "\n");
-            finalContent = finalContent.replaceAll("[ \\t]*\n[ \\t]*", "\n");
-            finalContent = finalContent.replaceAll("\n{3,}", "\n\n");
-
-            return finalContent.trim();
+            return SchoolNoticeBodyExtractor.extract(contentBox);
 
         } catch (Exception e) {
             return null;
-        }
-    }
-
-    // 블록 태그를 만나면 그 텍스트만 추출하고 더 깊이 안 들어감 (자손 중복 방지)
-    // 블록 태그가 아니거나, 안에 또 블록 태그가 있으면 자식으로 계속 내려감
-    private void appendBlockText(Element element, StringBuilder result) {
-        boolean isBlockTag = BLOCK_TAGS.contains(element.tagName());
-
-        boolean hasBlockChild = element.children().stream()
-                .anyMatch(child -> BLOCK_TAGS.contains(child.tagName()));
-
-        if (isBlockTag && !hasBlockChild) {
-            String line = element.text().trim();
-            if (!line.isEmpty()) {
-                result.append(line).append("\n");
-            } else {
-                result.append("\n");
-            }
-            return;
-        }
-
-        for (Element child : element.children()) {
-            appendBlockText(child, result);
         }
     }
 
